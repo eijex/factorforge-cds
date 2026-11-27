@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - CI
+      - E2E
       - Docker
       - Deploy Docs
       - Publish
@@ -16,14 +17,14 @@ permissions:
   issues: write
 
 jobs:
-  create-failure-issue:
-    name: Create failure issue
+  handle-workflow-run:
+    name: Handle workflow run
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.name != 'Failure inbox' }}
+    if: ${{ (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success') && github.event.workflow_run.name != 'Failure inbox' }}
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
     steps:
-      - name: Create labels and issue
+      - name: Create, update, or close failure issue
         id: issue
         uses: actions/github-script@v9
         with:
@@ -31,9 +32,14 @@ jobs:
             const run = context.payload.workflow_run;
             const workflowName = run.name || 'Unknown workflow';
             const lowerName = workflowName.toLowerCase();
+            const branch = run.head_branch || 'unknown-branch';
+            const sha = run.head_sha || 'unknown-sha';
+            const shortSha = sha.slice(0, 7);
 
             let category = 'unknown';
-            if (/(docker|build|container|image)/.test(lowerName)) {
+            if (/(e2e|playwright)/.test(lowerName)) {
+              category = 'e2e';
+            } else if (/(docker|build|container|image)/.test(lowerName)) {
               category = 'docker';
             } else if (/(test|pytest|unit)/.test(lowerName)) {
               category = 'tests';
@@ -45,9 +51,59 @@ jobs:
               category = 'docs';
             }
 
+            const title = `[ci-failure/${category}] ${workflowName} failed on ${branch}`;
+            const legacySuffix = `] ${workflowName} failed on ${branch}`;
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'ci-failure',
+              per_page: 100
+            });
+
+            const matchingIssues = openIssues.filter(
+              (item) => !item.pull_request && (item.title === title || item.title.endsWith(legacySuffix))
+            );
+
+            if (run.conclusion === 'success') {
+              for (const existing of matchingIssues) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  body: `Resolved: \`${workflowName}\` succeeded on \`${branch}\` at commit \`${shortSha}\` (${run.html_url}). Closing automatically.`
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                  state_reason: 'completed'
+                });
+              }
+              core.setOutput('created', 'false');
+              return;
+            }
+
+            if (matchingIssues.length > 0) {
+              const primary = matchingIssues[0];
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: primary.number,
+                body: `Still failing on commit \`${shortSha}\` (${run.html_url}).`
+              });
+              core.setOutput('created', 'false');
+              core.setOutput('category', category);
+              core.setOutput('issue_url', primary.html_url);
+              return;
+            }
+
             const labelDefinitions = {
               'ci-failure': { color: 'd73a4a', description: 'CI workflow failure captured automatically' },
               'maintainer-review': { color: '5319e7', description: 'Needs maintainer review' },
+              'e2e': { color: '5319e7', description: 'End-to-end Playwright test failure' },
               'docker': { color: '0e8a16', description: 'Docker, build, container, or image failure' },
               'tests': { color: '1d76db', description: 'Test, pytest, or unit failure' },
               'lint': { color: 'fbca04', description: 'Lint, ruff, or format failure' },
@@ -82,15 +138,11 @@ jobs:
               }
             }
 
-            const branch = run.head_branch || 'unknown-branch';
-            const sha = run.head_sha || 'unknown-sha';
-            const shortSha = sha.slice(0, 7);
             const labels = ['ci-failure', 'maintainer-review', 'github-actions', category];
             if (category === 'deploy') {
               labels.push('urgent');
             }
 
-            const title = `[ci-failure/${category}] ${workflowName} failed on ${branch}`;
             const body = [
               '## CI Failure Inbox',
               '',
@@ -121,11 +173,12 @@ jobs:
               labels
             });
 
+            core.setOutput('created', 'true');
             core.setOutput('category', category);
             core.setOutput('issue_url', issue.data.html_url);
 
       - name: Notify Discord
-        if: ${{ env.DISCORD_WEBHOOK_URL != '' }}
+        if: ${{ env.DISCORD_WEBHOOK_URL != '' && steps.issue.outputs.created == 'true' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
