@@ -30,7 +30,7 @@ jobs:
           python agentos/learning/cron_runner.py
 
       - name: Upload Scientific Learning Logs Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: scientific-learning-reports
           path: data/scientific_memory/logs/
