@@ -29,6 +29,20 @@ FactorForge v3.6.8 uses independently versioned engines:
 
 ---
 
+## Why Constrained DP Instead of Sequential Patching?
+
+Conventional codon-optimization pipelines often act like **sequential patching ("whack-a-mole")**: they maximize CAI first, then swap codons locally to remove restriction or cryptic splice motifs, which can trigger GC spikes or 5' hairpins, and fixing those can re-introduce forbidden motifs.
+
+FactorForge treats CDS design as **automaton-constrained shortest-path navigation** in a single deterministic pass:
+
+![Codon Optimization: Sequential Patching vs. Constrained DP Navigator](docs/assets/constrained-dp-navigator.svg)
+
+- **In-DP Hard Pruning:** An Aho-Corasick automaton eliminates configured Type IIS motifs, ≥6-nt homopolymers, and custom forbidden sequences across codon junctions and flanks before path selection.
+- **In-DP Global Route:** Exact dynamic programming optimizes host-relative codon adaptation (and 5' proxy terms in DP v2.1.1) inside global GC% bounds and the 45-nt initiation GC band.
+- **Post-DP Independent QC & Optional 3DP:** Independently computes 60-nt 5' MFE and 50-bp sliding-window GC after generation; experimental 3DP compares PDB/mmCIF structure-conditioned choices side-by-side without making biological efficacy claims.
+
+---
+
 ## Quick Start
 
 ```bash
