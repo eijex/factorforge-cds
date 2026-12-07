@@ -39,10 +39,26 @@
     <path d="M 142 262 Q 88 252 88 198" fill="none" stroke="#f43f5e" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arrow-rose)" />
     <path d="M 88 138 Q 88 88 142 78" fill="none" stroke="#e11d48" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arrow-rose)" />
 
-    <!-- Re-violation badge -->
-    <rect x="12" y="46" width="114" height="38" rx="8" fill="#ffe4e6" stroke="#fda4af" stroke-width="1" />
-    <text x="69" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#9f1239">Forbidden motif</text>
-    <text x="69" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">reappears!</text>
+    <!-- 4-corner transition alerts -->
+    <!-- 1 -> 2 (Top-Right) -->
+    <rect x="290" y="44" width="122" height="36" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1" />
+    <text x="351" y="59" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">Motif / splice</text>
+    <text x="351" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">violation!</text>
+
+    <!-- 2 -> 3 (Bottom-Right) -->
+    <rect x="294" y="252" width="118" height="36" rx="8" fill="#ffedd5" stroke="#fdba74" stroke-width="1" />
+    <text x="353" y="267" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Local GC / 5'</text>
+    <text x="353" y="280" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">MFE breaks!</text>
+
+    <!-- 3 -> 4 (Bottom-Left) -->
+    <rect x="12" y="252" width="116" height="36" rx="8" fill="#ffe4e6" stroke="#fda4af" stroke-width="1" />
+    <text x="70" y="267" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9f1239">CAI / repeat</text>
+    <text x="70" y="280" text-anchor="middle" font-size="9.5" font-weight="700" fill="#be123c">regression!</text>
+
+    <!-- 4 -> 1 (Top-Left) -->
+    <rect x="12" y="44" width="120" height="36" rx="8" fill="#ffe4e6" stroke="#fda4af" stroke-width="1" />
+    <text x="72" y="59" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9f1239">Forbidden motif</text>
+    <text x="72" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#be123c">reappears!</text>
 
     <!-- Step 1 -->
     <rect x="144" y="46" width="134" height="56" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
